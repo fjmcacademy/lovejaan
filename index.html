@@ -3,865 +3,1018 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FJMC Machine Learning Academy Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FJMC Interactive Machine Learning Lab</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
-header{background:#172554;color:white;text-align:center;padding:25px}
-header h1{margin:0 0 8px}
-.container{max-width:1250px;margin:auto;padding:18px}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px}
-button,select,input{padding:11px;border-radius:7px;border:1px solid #cbd5e1}
-button{cursor:pointer;font-weight:bold;background:#dbeafe;color:#1e40af}
-button.active,.run{background:#1d4ed8;color:white}
-.panel{background:white;padding:20px;border-radius:12px;margin-bottom:17px;box-shadow:0 2px 12px #0000000c}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.metric{background:#eff6ff;padding:15px;border-radius:8px}
-.metric strong{display:block;font-size:22px;color:#1d4ed8;margin-top:8px}
-.chartbox{height:340px;position:relative}
-input,select{margin:5px;max-width:100%}
-table{border-collapse:collapse;width:100%;margin-top:15px;font-size:14px}
-td,th{border:1px solid #cbd5e1;padding:9px;text-align:center}
-th{background:#dbeafe}
-.output{line-height:1.8;overflow-wrap:anywhere}
-small{color:#64748b}
-.hidden{display:none}
-footer{text-align:center;padding:25px;color:#64748b}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172033}
+header{background:#14264d;color:white;text-align:center;padding:22px}
+main{max-width:1250px;margin:auto;padding:18px}
+.panel{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 3px 12px #0000000c}
+h2{color:#17449d;margin-top:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+input,select{padding:10px;border:1px solid #cbd5e1;border-radius:7px}
+button{padding:10px 16px;border:0;border-radius:7px;background:#2458c6;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#153e99}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.metric{background:#eff6ff;padding:15px;border-radius:9px}
+.metric strong{display:block;font-size:21px;color:#2458c6;margin-top:6px}
+.step{padding:12px;margin:9px 0;background:#f8fafc;border-left:4px solid #2458c6;border-radius:5px}
+.formula{background:#eaf1ff;padding:8px;border-radius:5px;font-family:Cambria,serif;display:inline-block}
+.chartbox{height:350px}
+table{border-collapse:collapse;width:100%;margin-top:12px;display:block;overflow:auto}
+td,th{border:1px solid #cbd5e1;padding:8px;text-align:center}
+th{background:#eaf1ff}
+video{max-width:100%;max-height:300px;background:#111}
 canvas{max-width:100%}
-img,video{max-width:100%;max-height:400px}
-@media print{
- .tabs,button,input,select,.no-print{display:none!important}
- body{background:white}
- .panel{box-shadow:none;break-inside:avoid}
-}
+.muted{color:#64748b}
+@media print{button,input,select{display:none}body{background:white}.panel{box-shadow:none}}
 </style>
 </head>
 
 <body>
+
 <header>
-<h1>FJMC Machine Learning Academy Lab</h1>
-<p>Complete Interactive Machine Learning Practical Environment</p>
+<h1>FJMC Interactive Machine Learning Teaching Lab</h1>
+<p>Upload Data, Images and Videos | Learn Algorithms Step by Step</p>
 </header>
 
-<div class="container">
+<main>
 
-<div class="tabs">
-<button class="active" onclick="tab('supervised',this)">Supervised</button>
-<button onclick="tab('unsupervised',this)">Unsupervised</button>
-<button onclick="tab('semi',this)">Semi-Supervised</button>
-<button onclick="tab('self',this)">Self-Supervised</button>
-<button onclick="tab('rl',this)">Reinforcement</button>
-<button onclick="tab('files',this)">Data Processing</button>
-<button onclick="tab('image',this)">Image Lab</button>
-<button onclick="tab('video',this)">Video Lab</button>
+<div class="panel">
+<h2>1. Upload Dataset / Image / Video</h2>
+
+<div class="row">
+<label>CSV / Excel:
+<input type="file" id="file" accept=".csv,.xlsx,.xls">
+</label>
+
+<label>Image:
+<input type="file" id="imageFile" accept="image/*">
+</label>
+
+<label>Video:
+<input type="file" id="videoFile" accept="video/*">
+</label>
+
+<button onclick="sampleData()">Load Sample Dataset</button>
+</div>
+
+<p id="status" class="muted">No data uploaded.</p>
+
+<div class="row">
+<div>
+<h3>Image Preview</h3>
+<canvas id="imageCanvas" width="320" height="200"></canvas>
+</div>
+
+<div>
+<h3>Video Preview</h3>
+<video id="video" controls></video>
+<br>
+<button onclick="extractFrames()">Extract 8 Video Frames</button>
+<button onclick="captureFrame()">Capture Current Frame</button>
+</div>
+</div>
 </div>
 
 <div class="panel">
-<h2 id="heading">Supervised Learning</h2>
-<p id="description">Learning from labelled data.</p>
+<h2>2. Select Machine Learning Method</h2>
 
-<div id="algorithmArea">
-<label><b>Select Algorithm:</b></label>
+<div class="row">
+<label>Learning Type:
+<select id="learningType" onchange="loadAlgorithms()">
+<option value="supervised">Supervised Learning</option>
+<option value="unsupervised">Unsupervised Learning</option>
+<option value="semi">Semi-Supervised Learning</option>
+<option value="self">Self-Supervised Learning</option>
+<option value="reinforcement">Reinforcement Learning</option>
+</select>
+</label>
+
+<label>Algorithm:
 <select id="algorithm"></select>
+</label>
+
+<label>Target:
+<select id="target"></select>
+</label>
+
+<label>Features:
+<select id="features" multiple size="3"></select>
+</label>
+
+<button onclick="runAlgorithm()">Run Algorithm</button>
+<button onclick="window.print()">Print Report</button>
 </div>
 
-<button class="run" onclick="run()">Run Practical</button>
-<button onclick="window.print()">Print Results</button>
-<button onclick="resetLab()">Reset</button>
+<p class="muted">
+For PCA and K-Means select exactly two numeric features for the 2D visualization.
+For Linear and Logistic Regression select one feature.
+</p>
 </div>
 
 <div class="grid">
-<div class="metric">Algorithm<strong id="mAlgorithm">-</strong></div>
-<div class="metric">Performance<strong id="mScore">-</strong></div>
-<div class="metric">Dataset Size<strong id="mSize">-</strong></div>
-<div class="metric">Status<strong id="mStatus">Ready</strong></div>
+<div class="metric">Algorithm<strong id="metricAlgorithm">—</strong></div>
+<div class="metric">Samples<strong id="metricSamples">—</strong></div>
+<div class="metric">Result<strong id="metricResult">—</strong></div>
+<div class="metric">Status<strong id="metricStatus">Ready</strong></div>
 </div>
 
 <div class="panel">
-<h2>Algorithm Explanation & Output</h2>
-<div id="output" class="output">Select an algorithm and click Run Practical.</div>
+<h2>3. Mathematical Explanation and Calculations</h2>
+<div id="explanation">Upload data and run an algorithm.</div>
 </div>
 
 <div class="panel">
-<h2>Mathematical Calculations</h2>
-<div id="math" class="output">Calculations will appear here.</div>
+<h2>4. Algorithm Visualization</h2>
+<div class="chartbox">
+<canvas id="chart"></canvas>
+</div>
+<p id="chartNote" class="muted"></p>
 </div>
 
 <div class="panel">
-<h2>Visualization / Graphs</h2>
-<div class="chartbox"><canvas id="chart"></canvas></div>
+<h2>5. Calculation / Prediction Table</h2>
+<div id="resultTable"></div>
 </div>
 
 <div class="panel">
-<h2>Practical Dataset</h2>
-<div id="dataset">Dataset will appear here.</div>
+<h2>6. Interpretation</h2>
+<div id="interpretation"></div>
 </div>
 
-<!-- DATA PROCESSING -->
-<section id="files" class="hidden">
-<div class="panel">
-<h2>Excel / CSV Processing Studio</h2>
-<p>Upload your own student or research dataset.</p>
-<input type="file" id="dataFile" accept=".csv,.xlsx,.xls">
-<button onclick="loadData()">Load Dataset</button>
-<div id="fileInfo"></div>
-<div id="fileTable"></div>
-<br>
-<button onclick="cleanData()">Remove Duplicates</button>
-<button onclick="fillMissing()">Fill Missing Values</button>
-<button onclick="normalize()">Min-Max Normalization</button>
-<button onclick="standardize()">Standardization</button>
-<button onclick="outliers()">Detect Outliers</button>
-<button onclick="correlation()">Correlation Analysis</button>
-<button onclick="downloadCSV()">Download CSV</button>
-<button onclick="downloadXLSX()">Download Excel</button>
-<div id="dataOutput" class="output"></div>
-<div class="chartbox"><canvas id="dataChart"></canvas></div>
-</div>
-
-<div class="panel">
-<h2>Machine Learning on Uploaded Dataset</h2>
-<label>Target column:</label>
-<select id="targetColumn"></select>
-<label>Task:</label>
-<select id="task">
-<option value="regression">Regression</option>
-<option value="classification">Classification</option>
-<option value="clustering">Clustering</option>
-</select>
-<button onclick="trainUploaded()">Train Demo Model</button>
-<div id="mlOutput"></div>
-<div class="chartbox"><canvas id="mlChart"></canvas></div>
-</div>
-</section>
-
-<!-- IMAGE -->
-<section id="image" class="hidden">
-<div class="panel">
-<h2>Image Processing Lab</h2>
-<input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp">
-<br>
-<label>Brightness</label>
-<input type="range" id="brightness" min="0" max="200" value="100">
-<label>Contrast</label>
-<input type="range" id="contrast" min="0" max="200" value="100">
-<label>Sharpness</label>
-<input type="range" id="sharpness" min="0" max="100" value="0">
-<br>
-<button onclick="imageEffect('gray')">Grayscale</button>
-<button onclick="imageEffect('edge')">Edge Detection</button>
-<button onclick="imageEffect('smooth')">Noise Reduction</button>
-<button onclick="resetImage()">Reset Image</button>
-<button onclick="downloadImage()">Download Image</button>
-<br><br>
-<canvas id="imageCanvas"></canvas>
-<div id="imageInfo"></div>
-</div>
-</section>
-
-<!-- VIDEO -->
-<section id="video" class="hidden">
-<div class="panel">
-<h2>Video Processing Lab</h2>
-<input type="file" id="videoFile" accept="video/mp4,video/webm">
-<br><br>
-<video id="videoPlayer" controls></video>
-<br>
-<label>Frame time (seconds)</label>
-<input type="number" id="frameTime" value="1" min="0" step=".5">
-<label>Brightness</label>
-<input type="range" id="videoBrightness" min="0" max="200" value="100">
-<label>Contrast</label>
-<input type="range" id="videoContrast" min="0" max="200" value="100">
-<br>
-<button onclick="extractFrame()">Extract & Enhance Frame</button>
-<button onclick="downloadFrame()">Download Frame</button>
-<br><br>
-<canvas id="videoCanvas"></canvas>
-<p>Browser demo: this tool extracts and enhances individual frames. Full-length MP4 encoding requires a separate video encoder and may need substantial memory.</p>
-</div>
-</section>
-
-</div>
-<footer>FJMC EdTech Solutions | Machine Learning Practical Lab</footer>
+</main>
 
 <script>
-const groups={
-supervised:{
-title:"Supervised Learning",
-desc:"Uses labelled training data to predict outputs.",
-items:{
-linear:"Linear Regression",
-logistic:"Logistic Regression",
-knn:"K-Nearest Neighbors",
-naive:"Naive Bayes",
-tree:"Decision Tree",
-forest:"Random Forest",
-svm:"Support Vector Machine",
-ridge:"Ridge Regression",
-lasso:"Lasso Regression"
-}},
-unsupervised:{
-title:"Unsupervised Learning",
-desc:"Finds hidden patterns in unlabelled data.",
-items:{
-kmeans:"K-Means Clustering",
-hierarchical:"Hierarchical Clustering",
-dbscan:"DBSCAN Concept Demo",
-pca:"Principal Component Analysis",
-ica:"Independent Component Analysis Concept",
-gmm:"Gaussian Mixture Model Concept"
-}},
-semi:{
-title:"Semi-Supervised Learning",
-desc:"Uses a small labelled dataset and a larger unlabelled dataset.",
-items:{
-selftrain:"Self-Training",
-label:"Label Propagation",
-pseudo:"Pseudo-Labeling"
-}},
-self:{
-title:"Self-Supervised Learning",
-desc:"Creates learning targets from the data itself.",
-items:{
-auto:"Masked Feature Reconstruction",
-contrast:"Contrastive Learning Demonstration",
-rotation:"Rotation Prediction Demonstration"
-}},
-rl:{
-title:"Reinforcement Learning",
-desc:"An agent learns by taking actions and receiving rewards.",
-items:{
-qlearning:"Q-Learning",
-sarsa:"SARSA",
-policy:"Policy-Based Learning Concept",
-dqn:"Deep Q-Network Concept"
-}}
+let headers=[];
+let data=[];
+let chart=null;
+let videoURL=null;
+
+const algorithms={
+supervised:[
+["linear","Linear Regression"],
+["logistic","Logistic Regression"],
+["knn","K-Nearest Neighbors"],
+["tree","Decision Tree"],
+["forest","Random Forest"]
+],
+unsupervised:[
+["kmeans","K-Means Clustering"],
+["pca","Principal Component Analysis"],
+["hierarchical","Hierarchical Clustering"]
+],
+semi:[
+["selftraining","Self-Training"],
+["label","Label Propagation"]
+],
+self:[
+["reconstruction","Feature Reconstruction"]
+],
+reinforcement:[
+["qlearning","Q-Learning"],
+["sarsa","SARSA"]
+]
 };
 
-let current="supervised",chart=null;
-let rows=[],headers=[],imageOriginal=null;
-let uploadedRows=[],dataChart=null,mlChart=null;
+function loadAlgorithms(){
+let type=document.getElementById("learningType").value;
+let select=document.getElementById("algorithm");
+select.innerHTML="";
+algorithms[type].forEach(a=>{
+let op=document.createElement("option");
+op.value=a[0];
+op.textContent=a[1];
+select.appendChild(op);
+});
+}
+loadAlgorithms();
 
-const $=id=>document.getElementById(id);
-
-function tab(name,btn){
- current=name;
- document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
- btn.classList.add("active");
-
- ["files","image","video"].forEach(x=>$(x).classList.toggle("hidden",x!==name));
- $("algorithmArea").classList.toggle("hidden",["files","image","video"].includes(name));
-
- if(groups[name]){
-  $("heading").textContent=groups[name].title;
-  $("description").textContent=groups[name].desc;
-  const s=$("algorithm");
-  s.innerHTML="";
-  Object.entries(groups[name].items).forEach(([k,v])=>{
-   s.add(new Option(v,k));
-  });
-  run();
- }else{
-  $("heading").textContent=({
-   files:"Data Processing & ML Studio",
-   image:"Image Processing Lab",
-   video:"Video Processing Lab"
-  })[name];
- }
+function sampleData(){
+setData(
+["Study Hours","Attendance","Marks","Pass"],
+[
+[1,55,38,0],
+[2,60,42,0],
+[3,65,48,0],
+[4,70,55,1],
+[5,75,63,1],
+[6,80,70,1],
+[7,85,78,1],
+[8,90,88,1],
+[2.5,62,45,0],
+[5.5,78,68,1]
+]);
 }
 
-function metrics(a,s,n){
- $("mAlgorithm").textContent=a;
- $("mScore").textContent=s;
- $("mSize").textContent=n;
- $("mStatus").textContent="Completed";
+function setData(h,r){
+headers=h;
+data=r;
+updateSelectors();
+document.getElementById("status").textContent=
+"Dataset loaded: "+r.length+" rows and "+h.length+" columns.";
+showTable(h,r);
 }
 
-function output(t){$("output").innerHTML=t;}
-function math(t){$("math").innerHTML=t;}
+function updateSelectors(){
+let target=document.getElementById("target");
+let features=document.getElementById("features");
+target.innerHTML="";
+features.innerHTML="";
+headers.forEach((h,i)=>{
+let op=document.createElement("option");
+op.value=i;
+op.textContent=h;
+target.appendChild(op);
 
-function graph(type,labels,data,label){
- if(chart)chart.destroy();
- chart=new Chart($("chart"),{
-  type,
-  data:{
-   labels,
-   datasets:[{
-    label,
-    data,
-    backgroundColor:["#2563eb","#16a34a","#f59e0b","#dc2626","#7c3aed","#0891b2"],
-    borderColor:"#2563eb",
-    borderWidth:2,
-    tension:.25,
-    fill:false
-   }]
-  },
-  options:{responsive:true,maintainAspectRatio:false}
- });
+let f=document.createElement("option");
+f.value=i;
+f.textContent=h;
+f.selected=true;
+features.appendChild(f);
+});
 }
 
-function table(head,data,target="dataset"){
- let html="<table><thead><tr>"+head.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>";
- data.forEach(r=>{
-  html+="<tr>"+r.map(v=>"<td>"+(Number.isFinite(v)?Number(v.toFixed(3)):v)+"</td>").join("")+"</tr>";
- });
- $(target).innerHTML=html+"</tbody></table>";
+document.getElementById("file").addEventListener("change",async function(e){
+let file=e.target.files[0];
+if(!file)return;
+try{
+let buffer=await file.arrayBuffer();
+let workbook=XLSX.read(buffer,{type:"array"});
+let sheet=workbook.Sheets[workbook.SheetNames[0]];
+let values=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});
+setData(values[0].map(String),values.slice(1));
+}catch(err){
+alert("Unable to read file: "+err.message);
+}
+});
+
+function selectedFeatures(){
+return Array.from(document.getElementById("features").selectedOptions)
+.map(o=>Number(o.value));
 }
 
-function run(){
- $("mStatus").textContent="Running...";
- let k=$("algorithm").value;
- let f={
- linear,logistic,knn,naive,tree,forest,svm,ridge,lasso,
- kmeans,hierarchical,dbscan,pca,ica,gmm,
- selftrain,label,pseudo,auto,contrast,rotation,
- qlearning,sarsa,policy,dqn
- };
- if(f[k])f[k]();
+function matrix(){
+let ids=selectedFeatures();
+let X=data.map(r=>ids.map(i=>Number(r[i])));
+if(X.some(r=>r.some(v=>!Number.isFinite(v))))
+throw Error("Selected features must contain numeric values only.");
+return {X,ids};
 }
 
-function resetLab(){
- $("output").textContent="Select an algorithm and click Run Practical.";
- $("math").textContent="Calculations will appear here.";
- $("dataset").textContent="Dataset will appear here.";
- $("mAlgorithm").textContent="-";
- $("mScore").textContent="-";
- $("mSize").textContent="-";
- $("mStatus").textContent="Ready";
- if(chart)chart.destroy();
+function targetValues(){
+let id=Number(document.getElementById("target").value);
+let y=data.map(r=>Number(r[id]));
+if(y.some(v=>!Number.isFinite(v)))
+throw Error("Target column must contain numeric values.");
+return y;
 }
 
-// SUPERVISED
-
-function linear(){
- let x=[1,2,3,4,5,6,7,8],y=[2,4,5,4,5,7,8,9];
- let mx=mean(x),my=mean(y);
- let m=x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/
- x.reduce((s,v)=>s+(v-mx)**2,0);
- let b=my-m*mx;
- let p=x.map(v=>m*v+b);
- let mse=mean(y.map((v,i)=>(v-p[i])**2));
- let r2=1-y.reduce((s,v,i)=>s+(v-p[i])**2,0)/
- y.reduce((s,v)=>s+(v-my)**2,0);
- metrics("Linear Regression","R²: "+r2.toFixed(3),x.length);
- output("Linear Regression predicts continuous values.<br><b>Equation:</b> y = mx + c<br><b>Slope:</b> "+m.toFixed(3)+"<br><b>Intercept:</b> "+b.toFixed(3)+"<br><b>MSE:</b> "+mse.toFixed(3)+"<br><b>R²:</b> "+r2.toFixed(3));
- math("Slope = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)²<br>Intercept = ȳ − m x̄<br>Prediction = mx + c<br>MSE = Σ(y−ŷ)² / n");
- graph("line",x.map(String),p,"Predicted values");
- table(["X","Actual Y","Predicted Y"],x.map((v,i)=>[v,y[i],p[i]]));
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length}
+function variance(a){let m=mean(a);return mean(a.map(v=>(v-m)**2))}
+function distance(a,b){
+return Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])**2,0));
+}
+function mode(a){
+let c={};
+a.forEach(v=>c[v]=(c[v]||0)+1);
+return Number(Object.keys(c).sort((x,y)=>c[y]-c[x])[0]);
 }
 
-function logistic(){
- let x=[1,2,3,4,5,6,7,8,9,10];
- let y=[0,0,0,0,0,1,1,1,1,1];
- let w=0,b=0,lr=.05;
- const sig=z=>1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));
- for(let e=0;e<1500;e++){
-  let dw=0,db=0;
-  x.forEach((v,i)=>{
-   let er=sig(w*v+b)-y[i];
-   dw+=er*v;db+=er;
-  });
-  w-=lr*dw/x.length;b-=lr*db/x.length;
- }
- let p=x.map(v=>sig(w*v+b));
- let pred=p.map(v=>v>=.5?1:0);
- let acc=mean(pred.map((v,i)=>+(v===y[i])))*100;
- metrics("Logistic Regression","Accuracy: "+acc+"%",x.length);
- output("Binary classification using sigmoid function.<br>Weight: "+w.toFixed(3)+"<br>Bias: "+b.toFixed(3)+"<br>Accuracy: "+acc.toFixed(1)+"%");
- math("σ(z) = 1 / (1 + e⁻ᶻ)<br>Prediction = 1 if probability ≥ 0.5, otherwise 0");
- graph("line",x.map(String),p,"Predicted probability");
- table(["X","Actual Class","Probability","Predicted"],x.map((v,i)=>[v,y[i],p[i],pred[i]]));
+function showSteps(steps){
+document.getElementById("explanation").innerHTML=
+steps.map((s,i)=>`
+<div class="step">
+<strong>Step ${i+1}: ${s[0]}</strong>
+<p>${s[1]}</p>
+</div>`).join("");
 }
 
-const sample=[
-[1,1,0],[2,1,0],[3,2,0],[4,3,0],
-[6,6,1],[7,7,1],[8,8,1],[9,9,1]
-];
+function showTable(h,r){
+document.getElementById("resultTable").innerHTML=
+"<table><thead><tr>"+
+h.map(v=>"<th>"+v+"</th>").join("")+
+"</tr></thead><tbody>"+
+r.slice(0,150).map(row=>"<tr>"+
+row.map(v=>"<td>"+v+"</td>").join("")+
+"</tr>").join("")+
+"</tbody></table>";
+}
 
+function resultTable(h,r){showTable(h,r);}
+
+function drawChart(type,labels,datasets,options={}){
+if(chart)chart.destroy();
+chart=new Chart(document.getElementById("chart"),{
+type:type,
+data:{labels:labels,datasets:datasets},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+plugins:{legend:{display:true}},
+...options
+}
+});
+}
+
+function setMetrics(name,n,result){
+document.getElementById("metricAlgorithm").textContent=name;
+document.getElementById("metricSamples").textContent=n;
+document.getElementById("metricResult").textContent=result;
+document.getElementById("metricStatus").textContent="Completed";
+}
+
+// LINEAR REGRESSION
+function linearRegression(){
+let {X,ids}=matrix();
+if(X[0].length!==1)throw Error("Select exactly one feature.");
+let x=X.map(r=>r[0]);
+let y=targetValues();
+let mx=mean(x),my=mean(y);
+
+let numerator=0,denominator=0;
+x.forEach((v,i)=>{
+numerator+=(v-mx)*(y[i]-my);
+denominator+=(v-mx)**2;
+});
+
+let slope=numerator/denominator;
+let intercept=my-slope*mx;
+let predictions=x.map(v=>slope*v+intercept);
+
+let sse=y.reduce((s,v,i)=>s+(v-predictions[i])**2,0);
+let sst=y.reduce((s,v)=>s+(v-my)**2,0);
+let mse=sse/y.length;
+let r2=1-sse/sst;
+
+setMetrics("Linear Regression",x.length,"R² = "+r2.toFixed(3));
+
+showSteps([
+["Calculate mean","Mean X = "+mx.toFixed(3)+", Mean Y = "+my.toFixed(3)],
+["Calculate slope","m = Σ(x−x̄)(y−ȳ) / Σ(x−x̄)² = "+slope.toFixed(5)],
+["Calculate intercept","c = ȳ − m x̄ = "+intercept.toFixed(5)],
+["Regression equation","ŷ = "+slope.toFixed(4)+"x + "+intercept.toFixed(4)],
+["Calculate predictions","First predictions: "+predictions.slice(0,5).map(v=>v.toFixed(2)).join(", ")],
+["Calculate error","SSE = "+sse.toFixed(3)+", MSE = "+mse.toFixed(3)+", R² = "+r2.toFixed(4)]
+]);
+
+document.getElementById("interpretation").textContent=
+"R² indicates the proportion of target variance explained by this fitted line on the supplied data.";
+
+resultTable(["X","Actual Y","Predicted Y","Residual"],
+x.map((v,i)=>[v,y[i],predictions[i],(y[i]-predictions[i]).toFixed(3)]));
+
+drawChart("scatter",[],[
+{label:"Actual",data:x.map((v,i)=>({x:v,y:y[i]}))},
+{label:"Predicted",data:x.map((v,i)=>({x:v,y:predictions[i]})),showLine:true,pointRadius:0}
+],{scales:{x:{type:"linear"}}});
+}
+
+// LOGISTIC REGRESSION
+function logisticRegression(){
+let {X}=matrix();
+if(X[0].length!==1)throw Error("Select one feature.");
+let x=X.map(r=>r[0]),y=targetValues();
+if(!y.every(v=>v===0||v===1))throw Error("Target must contain only 0 and 1.");
+
+let w=0,b=0,lr=.05;
+const sigmoid=z=>1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));
+let losses=[];
+
+for(let epoch=0;epoch<800;epoch++){
+let dw=0,db=0,loss=0;
+x.forEach((v,i)=>{
+let p=sigmoid(w*v+b);
+dw+=(p-y[i])*v;
+db+=p-y[i];
+loss-=y[i]*Math.log(p+1e-9)+(1-y[i])*Math.log(1-p+1e-9);
+});
+w-=lr*dw/x.length;
+b-=lr*db/x.length;
+if(epoch%100===0)losses.push(loss/x.length);
+}
+
+let probabilities=x.map(v=>sigmoid(w*v+b));
+let predictions=probabilities.map(p=>p>=.5?1:0);
+let accuracy=predictions.filter((p,i)=>p===y[i]).length/y.length;
+
+setMetrics("Logistic Regression",x.length,"Accuracy "+(accuracy*100).toFixed(1)+"%");
+
+showSteps([
+["Initialize","Weight w=0 and bias b=0."],
+["Linear combination","z = wx+b. Final w="+w.toFixed(4)+", b="+b.toFixed(4)],
+["Sigmoid function","σ(z) = 1 / (1 + e⁻ᶻ)."],
+["Probability","First probabilities: "+probabilities.slice(0,5).map(v=>v.toFixed(3)).join(", ")],
+["Classification","Threshold 0.5 converts probability into class 0 or 1."],
+["Evaluation","Accuracy = "+(accuracy*100).toFixed(2)+"%"]
+]);
+
+document.getElementById("interpretation").textContent=
+"Logistic Regression converts a linear score into a probability using the sigmoid function.";
+
+resultTable(["Actual","Probability","Predicted"],
+y.map((v,i)=>[v,probabilities[i].toFixed(3),predictions[i]]));
+
+drawChart("line",x.map((_,i)=>"Row "+(i+1)),[
+{label:"Probability",data:probabilities},
+{label:"Actual class",data:y}
+]);
+}
+
+// KNN
 function knn(){
- let test=[5,5],k=3;
- let d=sample.map(r=>({c:r[2],d:Math.hypot(r[0]-test[0],r[1]-test[1])})).sort((a,b)=>a.d-b.d);
- let near=d.slice(0,k),pred=near.filter(v=>v.c===1).length>k/2?1:0;
- metrics("KNN","Predicted class: "+pred,sample.length);
- output("KNN classifies a new observation by majority voting among nearest neighbours.<br>Test point: (5,5)<br>K = 3<br>Predicted class: "+pred);
- math("Euclidean distance = √Σ(xᵢ−yᵢ)²");
- graph("bar",near.map((v,i)=>"Neighbour "+(i+1)),near.map(v=>v.d),"Distances");
- table(["Point X","Point Y","Class"],sample);
+let {X}=matrix(),y=targetValues();
+if(X.length<4)throw Error("KNN needs at least four rows.");
+let split=Math.max(2,Math.floor(X.length*.7));
+if(split>=X.length)split=X.length-1;
+let predictions=[],actual=y.slice(split),details=[];
+
+for(let i=split;i<X.length;i++){
+let near=X.slice(0,split).map((r,j)=>({
+d:distance(X[i],r),label:y[j]
+})).sort((a,b)=>a.d-b.d).slice(0,3);
+
+predictions.push(mode(near.map(o=>o.label)));
+details.push(near.map(o=>o.d.toFixed(3)).join(", "));
 }
 
-function naive(){
- let train=[[1,0],[2,0],[2,0],[3,0],[7,1],[8,1],[9,1],[8,1]];
- let means=[0,1].map(c=>mean(train.filter(r=>r[1]===c).map(r=>r[0])));
- let test=6;
- let pred=Math.abs(test-means[1])<Math.abs(test-means[0])?1:0;
- metrics("Naive Bayes Demo","Class: "+pred,train.length);
- output("Gaussian Naive Bayes concept demonstration.<br>Class 0 mean: "+means[0]+"<br>Class 1 mean: "+means[1]+"<br>Test value: 6<br>Predicted class: "+pred);
- math("Bayes theorem: P(C|X) = P(X|C)P(C) / P(X)<br>This simplified demo compares class means; it is not a full Gaussian Naive Bayes implementation.");
- graph("bar",["Class 0","Class 1"],means,"Class means");
- table(["Feature","Class"],train);
+let accuracy=predictions.filter((v,i)=>v===actual[i]).length/predictions.length;
+setMetrics("KNN",X.length,"Accuracy "+(accuracy*100).toFixed(1)+"%");
+
+showSteps([
+["Split dataset","First 70% rows are training data; remaining rows are test data."],
+["Calculate Euclidean distance","d = √Σ(xᵢ − qᵢ)²"],
+["Find neighbours","Select k=3 observations with the smallest distances."],
+["Majority voting","The most frequent neighbour class becomes the prediction."],
+["Evaluate","Test accuracy = "+(accuracy*100).toFixed(2)+"%"]
+]);
+
+document.getElementById("interpretation").textContent=
+"KNN is distance-based. Feature scaling is important when features have different units.";
+
+resultTable(["Actual","Predicted","Nearest distances"],
+actual.map((v,i)=>[v,predictions[i],details[i]]));
+
+drawChart("bar",actual.map((_,i)=>"Test "+(i+1)),[
+{label:"Actual",data:actual},
+{label:"Predicted",data:predictions}
+]);
 }
 
-function tree(){
- let x=[1,2,3,4,7,8,9,10],y=[0,0,0,0,1,1,1,1];
- let threshold=5.5;
- let p=x.map(v=>v>threshold?1:0);
- let acc=mean(p.map((v,i)=>+(v===y[i])))*100;
- metrics("Decision Tree","Accuracy: "+acc+"%",x.length);
- output("A simple decision stump demonstration.<br>Decision rule: If X > 5.5, predict class 1; otherwise class 0.<br>Accuracy: "+acc+"%");
- math("Gini = 1 − Σ pᵢ²<br>Choose a split that reduces weighted impurity.<br>This is a one-split decision tree demonstration.");
- graph("bar",x.map(String),p,"Predicted classes");
- table(["X","Actual","Predicted"],x.map((v,i)=>[v,y[i],p[i]]));
+// DECISION TREE
+function gini(a){
+let counts={};
+a.forEach(v=>counts[v]=(counts[v]||0)+1);
+return 1-Object.values(counts).reduce((s,n)=>s+(n/a.length)**2,0);
 }
 
-function forest(){
- let x=[1,2,3,4,7,8,9,10];
- let trees=[5,5.5,6];
- let pred=x.map(v=>mean(trees.map(t=>+(v>t)))>=.5?1:0);
- metrics("Random Forest Demo","3-tree voting",x.length);
- output("Three simple decision stumps vote to produce the final class. A real Random Forest trains many randomized trees on sampled data and features.");
- math("Final prediction = Majority vote of individual trees");
- graph("bar",x.map(String),pred,"Ensemble predictions");
- table(["X","Prediction"],x.map((v,i)=>[v,pred[i]]));
+function decisionTree(){
+let {X}=matrix(),y=targetValues();
+if(X[0].length!==1)throw Error("Select one feature for this visual tree.");
+let x=X.map(r=>r[0]);
+let values=[...new Set(x)].sort((a,b)=>a-b);
+let best=null,parent=gini(y);
+
+for(let i=0;i<values.length-1;i++){
+let threshold=(values[i]+values[i+1])/2;
+let left=y.filter((_,j)=>x[j]<=threshold);
+let right=y.filter((_,j)=>x[j]>threshold);
+let weighted=(left.length*gini(left)+right.length*gini(right))/y.length;
+let gain=parent-weighted;
+if(!best||gain>best.gain)best={threshold,gain,weighted,left,right};
 }
 
-function svm(){
- let x=[1,2,3,4,7,8,9,10];
- let y=x.map(v=>v>5.5?1:0);
- metrics("SVM Concept","Boundary: 5.5",x.length);
- output("Support Vector Machine seeks a decision boundary that maximizes the margin between classes. This is a one-dimensional linear boundary illustration, not a full SVM solver.");
- math("Decision function: f(x) = w·x + b<br>Class = sign(f(x))<br>Objective: maximize margin while controlling classification errors.");
- graph("scatter",x.map(String),x.map((v,i)=>({x:v,y:y[i]})),"Class");
- table(["X","Class"],x.map((v,i)=>[v,y[i]]));
+let l=mode(best.left),r=mode(best.right);
+let pred=x.map(v=>v<=best.threshold?l:r);
+let acc=pred.filter((v,i)=>v===y[i]).length/y.length;
+
+setMetrics("Decision Tree",x.length,"Accuracy "+(acc*100).toFixed(1)+"%");
+
+showSteps([
+["Parent Gini impurity","Gini = 1 − Σp² = "+parent.toFixed(4)],
+["Try thresholds","Test possible midpoints between sorted feature values."],
+["Select best split","Best threshold = "+best.threshold.toFixed(4)],
+["Weighted child impurity","Weighted Gini = "+best.weighted.toFixed(4)],
+["Information gain","Gain = "+best.gain.toFixed(4)],
+["Leaf predictions","Left leaf = "+l+", Right leaf = "+r]
+]);
+
+document.getElementById("interpretation").textContent=
+"The tree chooses the threshold that gives the largest reduction in Gini impurity. This is a one-level tree demonstration.";
+
+resultTable(["Feature","Actual","Predicted"],
+x.map((v,i)=>[v,y[i],pred[i]]));
+
+drawChart("bar",["Parent Gini","After split"],[
+{label:"Impurity",data:[parent,best.weighted]}
+]);
 }
 
-function ridge(){
- regressionRegularized(.5,"Ridge Regression");
-}
-function lasso(){
- regressionRegularized(.5,"Lasso Regression");
-}
-function regressionRegularized(lambda,name){
- let x=[1,2,3,4,5,6],y=[2,4,5,4,5,7];
- let mx=mean(x),my=mean(y);
- let m=x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/
- (x.reduce((s,v)=>s+(v-mx)**2,0)+lambda);
- let b=my-m*mx,p=x.map(v=>m*v+b);
- metrics(name,"Slope: "+m.toFixed(3),x.length);
- output(name+" adds a penalty to reduce model complexity.<br>Lambda: "+lambda+"<br>Slope: "+m.toFixed(3)+"<br>Intercept: "+b.toFixed(3));
- math("Ridge penalty: λΣw²<br>Lasso penalty: λΣ|w|<br>This compact illustration uses a single coefficient.");
- graph("line",x.map(String),p,"Predicted");
- table(["X","Actual","Predicted"],x.map((v,i)=>[v,y[i],p[i]]));
+// RANDOM FOREST - SIMPLE ENSEMBLE DEMONSTRATION
+function randomForest(){
+let {X,ids}=matrix(),y=targetValues();
+if(X[0].length<1)throw Error("Select numeric features.");
+let trees=[];
+
+for(let f=0;f<X[0].length;f++){
+let col=X.map(r=>r[f]);
+let vals=[...new Set(col)].sort((a,b)=>a-b);
+let threshold=vals[Math.floor(vals.length/2)];
+let left=mode(y.filter((_,i)=>col[i]<=threshold));
+let right=mode(y.filter((_,i)=>col[i]>threshold));
+trees.push({
+name:headers[ids[f]],
+threshold,left,right,
+pred:col.map(v=>v<=threshold?left:right)
+});
 }
 
-// UNSUPERVISED
+let final=X.map((_,i)=>mode(trees.map(t=>t.pred[i])));
+let acc=final.filter((v,i)=>v===y[i]).length/y.length;
 
+setMetrics("Random Forest Demo",X.length,"Accuracy "+(acc*100).toFixed(1)+"%");
+
+showSteps([
+["Create decision trees",trees.length+" simple decision stumps created."],
+["Tree rules",trees.map(t=>t.name+": threshold "+t.threshold.toFixed(3)).join("<br>")],
+["Individual predictions","Each tree predicts a class independently."],
+["Majority voting","The most common tree prediction becomes the final prediction."],
+["Evaluation","Training accuracy = "+(acc*100).toFixed(2)+"%"]
+]);
+
+document.getElementById("interpretation").textContent=
+"This is a simplified ensemble illustration. A full Random Forest also uses bootstrap samples and feature subsampling.";
+
+resultTable(["Row","Actual","Tree votes","Final prediction"],
+X.map((_,i)=>[i+1,y[i],trees.map(t=>t.pred[i]).join(", "),final[i]]));
+
+drawChart("bar",trees.map(t=>t.name),[
+{label:"Tree split threshold",data:trees.map(t=>t.threshold)}
+]);
+}
+
+// K-MEANS
 function kmeans(){
- let pts=[[1,2],[2,1],[2,3],[8,8],[9,8],[8,9]];
- let cent=[[1,2],[8,8]],labels=[];
- for(let z=0;z<8;z++){
-  labels=pts.map(p=>dist(p,cent[0])<dist(p,cent[1])?0:1);
-  cent=cent.map((_,c)=>{
-   let group=pts.filter((p,i)=>labels[i]===c);
-   return group.length?[mean(group.map(p=>p[0])),mean(group.map(p=>p[1]))]:cent[c];
-  });
- }
- metrics("K-Means","2 clusters",pts.length);
- output("K-Means assigns each point to the nearest centroid and updates cluster centers repeatedly.<br>Final centroids: "+JSON.stringify(cent));
- math("Distance = √((x₁−c₁)² + (x₂−c₂)²)<br>Centroid = mean of points in each cluster");
- graph("scatter",[],pts.map((p,i)=>({x:p[0],y:p[1]})),"Data points");
- table(["X","Y","Cluster"],pts.map((p,i)=>[...p,labels[i]+1]));
+let {X,ids}=matrix();
+if(X[0].length!==2)throw Error("Select exactly two features for K-Means visualization.");
+
+let centroids=[X[0].slice(),X[Math.floor(X.length/2)].slice()];
+let groups=[];
+let iterationDetails=[];
+
+for(let it=0;it<20;it++){
+groups=X.map(p=>distance(p,centroids[0])<=distance(p,centroids[1])?0:1);
+let old=centroids.map(c=>c.slice());
+
+centroids=centroids.map((_,j)=>{
+let cluster=X.filter((p,i)=>groups[i]===j);
+return cluster.length?[0,1].map(k=>mean(cluster.map(p=>p[k]))):old[j];
+});
+
+iterationDetails.push(
+"Iteration "+(it+1)+": C1=("+centroids[0].map(v=>v.toFixed(2))+"), C2=("+centroids[1].map(v=>v.toFixed(2))+")"
+);
+
+if(centroids.every((c,j)=>distance(c,old[j])<1e-7))break;
 }
 
-function hierarchical(){
- let pts=[1,2,3,8,9,10];
- let clusters=[[1],[2],[3],[8],[9],[10]];
- while(clusters.length>2){
-  let best=Infinity,bi=0;
-  for(let i=0;i<clusters.length-1;i++){
-   let d=Math.abs(mean(clusters[i])-mean(clusters[i+1]));
-   if(d<best){best=d;bi=i;}
-  }
-  clusters[bi]=clusters[bi].concat(clusters[bi+1]);
-  clusters.splice(bi+1,1);
- }
- metrics("Hierarchical Clustering","2 clusters",pts.length);
- output("Agglomerative demonstration: start with individual points and repeatedly merge the nearest clusters.");
- math("Agglomerative clustering follows a bottom-up approach.");
- graph("bar",pts.map(String),pts.map(v=>clusters.findIndex(c=>c.includes(v))+1),"Cluster");
- table(["Value","Cluster"],pts.map(v=>[v,clusters.findIndex(c=>c.includes(v))+1]));
+let inertia=X.reduce((s,p,i)=>s+distance(p,centroids[groups[i]])**2,0);
+
+setMetrics("K-Means",X.length,"Inertia "+inertia.toFixed(3));
+
+showSteps([
+["Initialize centroids","C1 = ("+X[0]+"), C2 = ("+X[Math.floor(X.length/2)]+")"],
+["Calculate distance","d = √Σ(xᵢ − centroidᵢ)²"],
+["Assign clusters","Each point is assigned to its nearest centroid."],
+["Update centroids","New centroid = mean of points assigned to the cluster."],
+["Iterations",iterationDetails.join("<br>")],
+["Final inertia","Sum of squared distances = "+inertia.toFixed(4)]
+]);
+
+document.getElementById("interpretation").textContent=
+"Lower inertia means points are closer to their cluster centres. Inertia is not classification accuracy.";
+
+resultTable(["Feature 1","Feature 2","Cluster"],
+X.map((p,i)=>[p[0],p[1],groups[i]+1]));
+
+drawChart("scatter",[],[
+{label:"Cluster 1",data:X.filter((p,i)=>groups[i]===0).map(p=>({x:p[0],y:p[1]}))},
+{label:"Cluster 2",data:X.filter((p,i)=>groups[i]===1).map(p=>({x:p[0],y:p[1]}))},
+{label:"Centroids",data:centroids.map(p=>({x:p[0],y:p[1]})),pointRadius:9}
+],{scales:{x:{type:"linear",title:{display:true,text:headers[ids[0]]}},y:{title:{display:true,text:headers[ids[1]]}}}});
 }
 
-function dbscan(){
- let pts=[1,1.2,1.4,2,8,8.2,8.4,20];
- let labels=pts.map((v,i)=>pts.filter(x=>Math.abs(x-v)<=.7).length>=2?1:-1);
- metrics("DBSCAN Demo","Clusters + noise",pts.length);
- output("Density-based clustering groups points with enough nearby neighbours. The final isolated point is marked as noise in this demonstration.");
- math("ε = neighbourhood radius<br>MinPts = minimum number of nearby points<br>Core, border and noise points");
- graph("bar",pts.map(String),labels,"Cluster / Noise");
- table(["Value","Label (1=cluster, -1=noise)"],pts.map((v,i)=>[v,labels[i]]));
-}
-
+// PCA
 function pca(){
- let x=[1,2,3,4,5,6],y=[2,4,5,4,5,7];
- let mx=mean(x),my=mean(y);
- let cov=mean(x.map((v,i)=>(v-mx)*(y[i]-my)));
- let vx=mean(x.map(v=>(v-mx)**2)),vy=mean(y.map(v=>(v-my)**2));
- let angle=.5*Math.atan2(2*cov,vx-vy);
- let pc=x.map((v,i)=>(v-mx)*Math.cos(angle)+(y[i]-my)*Math.sin(angle));
- metrics("PCA","1 component",x.length);
- output("PCA transforms correlated features into principal components that capture variance.<br>First component angle: "+angle.toFixed(3)+" radians");
- math("Covariance matrix = [[Var(X),Cov(X,Y)],[Cov(X,Y),Var(Y)]]<br>Eigenvectors give principal directions.");
- graph("bar",x.map(String),pc,"First principal component");
- table(["X","Y","PC1"],x.map((v,i)=>[v,y[i],pc[i]]));
+let {X,ids}=matrix();
+if(X[0].length!==2)throw Error("Select exactly two numeric features for PCA.");
+
+let n=X.length;
+let means=[0,1].map(j=>mean(X.map(r=>r[j])));
+let Z=X.map(r=>r.map((v,j)=>v-means[j]));
+
+let a=Z.reduce((s,r)=>s+r[0]**2,0)/(n-1);
+let b=Z.reduce((s,r)=>s+r[0]*r[1],0)/(n-1);
+let d=Z.reduce((s,r)=>s+r[1]**2,0)/(n-1);
+
+let trace=a+d;
+let discriminant=Math.sqrt((a-d)**2+4*b*b);
+let lambda1=(trace+discriminant)/2;
+let lambda2=(trace-discriminant)/2;
+
+let eigenvector=Math.abs(b)>1e-10?[lambda1-d,b]:[1,0];
+let norm=Math.hypot(...eigenvector);
+eigenvector=eigenvector.map(v=>v/norm);
+
+let pc1=Z.map(r=>r[0]*eigenvector[0]+r[1]*eigenvector[1]);
+let pc2=Z.map(r=>r[0]*(-eigenvector[1])+r[1]*eigenvector[0]);
+
+let total=lambda1+lambda2;
+let explained1=lambda1/total*100;
+let explained2=lambda2/total*100;
+
+setMetrics("PCA",n,"PC1 "+explained1.toFixed(2)+"%");
+
+showSteps([
+["Select features","Feature 1 = "+headers[ids[0]]+", Feature 2 = "+headers[ids[1]]],
+["Calculate mean","Mean X1 = "+means[0].toFixed(4)+", Mean X2 = "+means[1].toFixed(4)],
+["Mean centering","Z = X − mean. First centred row = ("+Z[0].map(v=>v.toFixed(3))+")"],
+["Covariance matrix","<span class='formula'>C = [[ "+a.toFixed(4)+" , "+b.toFixed(4)+" ], [ "+b.toFixed(4)+" , "+d.toFixed(4)+" ]]</span>"],
+["Calculate eigenvalues","λ1 = "+lambda1.toFixed(5)+", λ2 = "+lambda2.toFixed(5)],
+["Calculate eigenvector","PC1 direction = ("+eigenvector.map(v=>v.toFixed(5))+")"],
+["Calculate first principal component","PC1 = Z1 × "+eigenvector[0].toFixed(4)+" + Z2 × "+eigenvector[1].toFixed(4)],
+["Project data","First PC1 scores = "+pc1.slice(0,5).map(v=>v.toFixed(3)).join(", ")],
+["Explained variance","PC1 = "+explained1.toFixed(2)+"%, PC2 = "+explained2.toFixed(2)+"%"]
+]);
+
+document.getElementById("interpretation").innerHTML=
+"Keeping only PC1 reduces the dataset from 2 features to 1 while retaining <b>"+
+explained1.toFixed(2)+"%</b> of its variance. Removing PC2 discards "+
+explained2.toFixed(2)+"% of variance. A simpler visualization does not automatically mean better prediction accuracy.";
+
+resultTable(["Original X1","Original X2","Centred X1","Centred X2","PC1","PC2"],
+X.map((r,i)=>[r[0],r[1],Z[i][0].toFixed(3),Z[i][1].toFixed(3),pc1[i].toFixed(3),pc2[i].toFixed(3)]));
+
+drawChart("scatter",[],[
+{label:"Original data",data:X.map(r=>({x:r[0],y:r[1]}))},
+{label:"PC1 projection",data:pc1.map(v=>({
+x:means[0]+v*eigenvector[0],
+y:means[1]+v*eigenvector[1]
+}))}
+],{scales:{x:{type:"linear",title:{display:true,text:headers[ids[0]]}},y:{title:{display:true,text:headers[ids[1]]}}}});
+
+document.getElementById("chartNote").textContent=
+"Original data compared with its projection onto the first principal component.";
 }
 
-function ica(){concept("ICA","ICA seeks statistically independent components. It is used for blind source separation, such as separating mixed audio signals.","Independent components");}
-function gmm(){concept("Gaussian Mixture Model","GMM models data as a mixture of Gaussian distributions. It commonly uses the Expectation-Maximization algorithm.","Gaussian mixture");}
+// HIERARCHICAL CLUSTERING
+function hierarchical(){
+let {X}=matrix();
+if(X[0].length!==2)throw Error("Select exactly two features.");
 
-// SEMI SUPERVISED
+let clusters=X.map((_,i)=>[i]);
+let steps=[];
 
-function selftrain(){
- let labelled=[1,2,3,8,9,10],unlabelled=[4,5,6,7];
- let labels=labelled.map(v=>v<5.5?0:1);
- let pseudo=unlabelled.map(v=>v<5.5?0:1);
- metrics("Self-Training","Pseudo-labels generated",10);
- output("Self-Training first learns from labelled examples, then assigns predicted labels to confident unlabelled examples.<br>Unlabelled values: "+unlabelled.join(", ")+"<br>Pseudo-labels: "+pseudo.join(", "));
- math("1. Train initial model<br>2. Predict unlabelled samples<br>3. Select confident predictions<br>4. Add pseudo-labels and retrain");
- graph("bar",unlabelled.map(String),pseudo,"Pseudo labels");
- table(["Sample","Pseudo label"],unlabelled.map((v,i)=>[v,pseudo[i]]));
+while(clusters.length>2){
+let best={d:Infinity};
+for(let i=0;i<clusters.length;i++){
+for(let j=i+1;j<clusters.length;j++){
+let d=Infinity;
+clusters[i].forEach(a=>clusters[j].forEach(b=>{
+d=Math.min(d,distance(X[a],X[b]));
+}));
+if(d<best.d)best={i,j,d};
 }
-
-function label(){
- let x=[1,2,3,8,9,10],y=["A","A","?","?","B","B"];
- let result=["A","A","A","B","B","B"];
- metrics("Label Propagation","Labels propagated",6);
- output("Known labels spread through a similarity relationship between neighbouring observations.<br>Original labels: "+y.join(", ")+"<br>Estimated labels: "+result.join(", "));
- math("Graph-based learning propagates labels between connected similar observations.");
- graph("bar",x.map(String),result.map(v=>v==="A"?0:1),"Propagated labels");
- table(["Value","Known label","Estimated label"],x.map((v,i)=>[v,y[i],result[i]]));
+}
+steps.push("Merge at distance "+best.d.toFixed(3));
+clusters[best.i]=clusters[best.i].concat(clusters[best.j]);
+clusters.splice(best.j,1);
 }
 
-function pseudo(){selftrain();$("mAlgorithm").textContent="Pseudo-Labeling";}
+let labels=X.map((_,i)=>clusters[0].includes(i)?1:2);
+setMetrics("Hierarchical Clustering",X.length,"2 clusters");
 
-// SELF SUPERVISED
+showSteps([
+["Start","Each data point begins as an individual cluster."],
+["Calculate distances","Calculate pairwise Euclidean distances."],
+["Find nearest clusters","Use single linkage: minimum distance between cluster members."],
+["Merge","Repeatedly combine the closest clusters."],
+["Final clusters",steps.join("<br>")]
+]);
 
-function auto(){
- let original=[2,4,6,8,10],masked=[2,0,6,0,10];
- metrics("Masked Reconstruction","Reconstruction demo",5);
- output("The model learns to reconstruct hidden features from the remaining input. This numerical example illustrates the objective, not a trained neural network.");
- math("Reconstruction loss = Mean((Original − Reconstructed)²)");
- graph("line",original.map((_,i)=>"Feature "+(i+1)),original,"Original values");
- table(["Feature","Masked input","Target"],original.map((v,i)=>[i+1,masked[i],v]));
-}
-function contrast(){
- concept("Contrastive Learning","Contrastive learning brings representations of related views closer and separates unrelated examples. This is a conceptual demonstration, not a trained neural network.","Similarity");
-}
-function rotation(){
- concept("Rotation Prediction","A model can learn visual representations by predicting transformations such as image rotation. This is a conceptual demonstration.","Rotation labels");
-}
+document.getElementById("interpretation").textContent=
+"Agglomerative clustering begins with individual points and merges the closest clusters. This simplified example stops when two clusters remain.";
 
-// REINFORCEMENT
+resultTable(["Feature 1","Feature 2","Cluster"],X.map((p,i)=>[p[0],p[1],labels[i]]));
 
-function reinforcement(type){
- let q=Array.from({length:5},()=>[0,0]);
- let rewards=[0,0,0,0,10],alpha=.5,gamma=.9;
- let state=0,history=[];
- for(let i=0;i<20;i++){
-  let action=q[state][1]>q[state][0]?1:0;
-  let next=Math.min(4,state+1);
-  let reward=rewards[next];
-  let nextAction=q[next][1]>q[next][0]?1:0;
-  if(type==="qlearning"){
-   q[state][action]+=alpha*(reward+gamma*Math.max(...q[next])-q[state][action]);
-  }else{
-   q[state][action]+=alpha*(reward+gamma*q[next][nextAction]-q[state][action]);
-  }
-  history.push(q[state][action]);
-  state=next===4?0:next;
- }
- metrics(type==="qlearning"?"Q-Learning":"SARSA","Training complete",20);
- output((type==="qlearning"?"Q-Learning uses the maximum future Q-value.":"SARSA uses the Q-value of the action actually selected.")+"<br>Final Q table:<br>"+q.map((r,i)=>"State "+i+": "+r.map(v=>v.toFixed(2)).join(" | ")).join("<br>"));
- math("Q-Learning: Q(s,a) ← Q(s,a) + α[r + γ max Q(s',a') − Q(s,a)]<br>SARSA: Q(s,a) ← Q(s,a) + α[r + γ Q(s',a') − Q(s,a)]");
- graph("line",history.map((_,i)=>i+1),history,"Q value updates");
- table(["State","Action 0","Action 1"],q.map((r,i)=>[i,r[0],r[1]]));
-}
-function qlearning(){reinforcement("qlearning");}
-function sarsa(){reinforcement("sarsa");}
-function policy(){concept("Policy-Based Learning","Policy-based methods learn a policy that maps states to actions, often by maximizing expected cumulative reward.","Policy");}
-function dqn(){concept("Deep Q-Network","DQN uses a neural network to estimate Q-values and is designed for larger state spaces.","Q values");}
-
-function concept(name,desc,label){
- metrics(name,"Concept demonstration",6);
- output(desc);
- math("This section explains the algorithm's principle. A full implementation requires model training and suitable data.");
- graph("bar",["A","B","C","D","E"],[2,4,3,6,5],label);
- table(["Step","Description"],[[1,"Input data"],[2,"Learn representation"],[3,"Generate output"],[4,"Evaluate result"]]);
+drawChart("scatter",[],[
+{label:"Cluster 1",data:X.filter((p,i)=>labels[i]===1).map(p=>({x:p[0],y:p[1]}))},
+{label:"Cluster 2",data:X.filter((p,i)=>labels[i]===2).map(p=>({x:p[0],y:p[1]}))}
+],{scales:{x:{type:"linear"},y:{type:"linear"}}});
 }
 
-// UTILITIES
-function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
-function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+// SELF TRAINING
+function selfTraining(){
+let {X}=matrix();
+if(X[0].length!==1)throw Error("Select one feature.");
+let y=targetValues();
+let x=X.map(r=>r[0]);
 
-// FILE PROCESSING
+let labels=y.map((v,i)=>i%3===0?null:v);
+let classes=[...new Set(y)].sort();
+let centres=classes.map(c=>mean(x.filter((v,i)=>labels[i]===c)));
 
-async function loadData(){
- let f=$("dataFile").files[0];
- if(!f)return alert("Select a CSV or Excel file first.");
- let buf=await f.arrayBuffer();
- let wb=XLSX.read(buf,{type:"array"});
- let sheet=wb.Sheets[wb.SheetNames[0]];
- let raw=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});
- headers=raw.shift().map(String);
- rows=raw.filter(r=>r.some(v=>v!==""));
- renderFile();
- $("fileInfo").textContent="Loaded: "+f.name+" | Rows: "+rows.length+" | Columns: "+headers.length;
- $("targetColumn").innerHTML="";
- headers.forEach((h,i)=>$("targetColumn").add(new Option(h,i)));
+let pseudo=[];
+labels.forEach((v,i)=>{
+if(v===null){
+let nearest=centres.map((c,j)=>({d:Math.abs(x[i]-c),label:classes[j]}))
+.sort((a,b)=>a.d-b.d)[0];
+pseudo.push({row:i,x:x[i],label:nearest.label});
 }
+});
 
-function renderFile(){
- table(headers,rows.slice(0,100),"fileTable");
-}
-function cleanData(){
- let seen=new Set();
- rows=rows.filter(r=>{
-  let k=JSON.stringify(r);
-  if(seen.has(k))return false;
-  seen.add(k);return true;
- });
- renderFile();
- $("dataOutput").textContent="Duplicate rows removed.";
-}
-function fillMissing(){
- headers.forEach((h,j)=>{
-  let nums=rows.map(r=>Number(r[j])).filter(v=>Number.isFinite(v)&&rValue(v));
-  let replacement=nums.length?mean(nums):"Unknown";
-  rows.forEach(r=>{if(r[j]===""||r[j]===null)r[j]=replacement;});
- });
- renderFile();
- $("dataOutput").textContent="Missing values filled with column mean (or Unknown for non-numeric columns).";
-}
-function rValue(v){return Number.isFinite(v);}
-function numericColumns(){
- return headers.map((h,j)=>j).filter(j=>rows.some(r=>r[j]!==""&&Number.isFinite(Number(r[j]))));
-}
-function normalize(){
- numericColumns().forEach(j=>{
-  let a=rows.map(r=>Number(r[j]));
-  let min=Math.min(...a),max=Math.max(...a);
-  rows.forEach(r=>r[j]=max===min?0:(Number(r[j])-min)/(max-min));
- });
- renderFile();
- $("dataOutput").textContent="Min-Max normalization applied: (x − min) / (max − min).";
-}
-function standardize(){
- numericColumns().forEach(j=>{
-  let a=rows.map(r=>Number(r[j]));
-  let m=mean(a),sd=Math.sqrt(mean(a.map(v=>(v-m)**2)));
-  rows.forEach(r=>r[j]=sd===0?0:(Number(r[j])-m)/sd);
- });
- renderFile();
- $("dataOutput").textContent="Standardization applied: z = (x − mean) / standard deviation.";
-}
-function outliers(){
- let result=[];
- numericColumns().forEach(j=>{
-  let a=rows.map(r=>Number(r[j])).sort((a,b)=>a-b);
-  let q1=a[Math.floor((a.length-1)*.25)];
-  let q3=a[Math.floor((a.length-1)*.75)];
-  let iqr=q3-q1;
-  rows.forEach((r,i)=>{
-   let v=Number(r[j]);
-   if(v<q1-1.5*iqr||v>q3+1.5*iqr)result.push("Row "+(i+1)+", "+headers[j]+": "+v);
-  });
- });
- $("dataOutput").innerHTML="Outliers detected using IQR:<br>"+(result.join("<br>")||"No outliers detected.");
-}
-function correlation(){
- let cols=numericColumns();
- let result=[];
- cols.forEach(i=>cols.forEach(j=>{
-  let a=rows.map(r=>Number(r[i])),b=rows.map(r=>Number(r[j]));
-  let ma=mean(a),mb=mean(b);
-  let numerator=a.reduce((s,v,k)=>s+(v-ma)*(b[k]-mb),0);
-  let den=Math.sqrt(a.reduce((s,v)=>s+(v-ma)**2,0)*b.reduce((s,v)=>s+(v-mb)**2,0));
-  result.push({x:headers[i],y:headers[j],r:den?numerator/den:0});
- }));
- $("dataOutput").innerHTML="Pearson Correlation:<br>"+result.map(o=>o.x+" / "+o.y+": "+o.r.toFixed(3)).join("<br>");
- if(dataChart)dataChart.destroy();
- dataChart=new Chart($("dataChart"),{
-  type:"bar",
-  data:{labels:result.map(o=>o.x+" / "+o.y),datasets:[{label:"Correlation",data:result.map(o=>o.r)}]},
-  options:{responsive:true,maintainAspectRatio:false}
- });
-}
-function downloadCSV(){
- if(!rows.length)return alert("Load a dataset first.");
- let csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
- downloadBlob(csv,"processed_data.csv","text/csv");
-}
-function downloadXLSX(){
- if(!rows.length)return alert("Load a dataset first.");
- let wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers,...rows]),"Processed Data");
- XLSX.writeFile(wb,"processed_data.xlsx");
-}
-function downloadBlob(data,name,type){
- let blob=new Blob([data],{type});
- let a=document.createElement("a");
- a.href=URL.createObjectURL(blob);a.download=name;a.click();
- URL.revokeObjectURL(a.href);
+setMetrics("Self-Training",X.length,"Pseudo labels "+pseudo.length);
+
+showSteps([
+["Initial labelled data","Some labels are hidden to demonstrate semi-supervised learning."],
+["Train initial model","Calculate class centres: "+centres.map(v=>v.toFixed(3)).join(", ")],
+["Predict unlabelled samples","Assign each missing label to the nearest class centre."],
+["Pseudo-labels","Generated labels: "+pseudo.map(p=>p.label).join(", ")],
+["Retraining","Add pseudo-labelled examples to the training set and train again."]
+]);
+
+document.getElementById("interpretation").textContent=
+"Self-training uses predictions on unlabelled data as pseudo-labels. Wrong pseudo-labels can introduce errors.";
+
+resultTable(["Row","Feature","Pseudo-label"],
+pseudo.map(p=>[p.row+1,p.x,p.label]));
+
+drawChart("bar",pseudo.map(p=>"Row "+(p.row+1)),[
+{label:"Pseudo-label",data:pseudo.map(p=>p.label)}
+]);
 }
 
-// ML ON UPLOADED DATA
-function trainUploaded(){
- if(!rows.length)return alert("Upload a dataset first.");
- let j=Number($("targetColumn").value);
- let task=$("task").value;
- let vals=rows.map(r=>Number(r[j]));
- let valid=vals.filter(Number.isFinite);
- if(valid.length<3)return alert("Target column needs at least 3 numeric values.");
- let result="";
- if(task==="regression"){
-  let x=valid.map((_,i)=>i+1),mx=mean(x),my=mean(valid);
-  let m=x.reduce((s,v,i)=>s+(v-mx)*(valid[i]-my),0)/x.reduce((s,v)=>s+(v-mx)**2,0);
-  let b=my-m*mx,p=x.map(v=>m*v+b);
-  let mse=mean(valid.map((v,i)=>(v-p[i])**2));
-  result="Simple regression on row index.<br>Equation: y = "+m.toFixed(3)+"x + "+b.toFixed(3)+"<br>MSE: "+mse.toFixed(3);
-  showML(x.map(String),p,"Regression prediction");
- }else if(task==="classification"){
-  let threshold=mean(valid),pred=valid.map(v=>v>=threshold?1:0),actual=pred;
-  let accuracy=100;
-  result="Illustrative threshold classification.<br>Threshold: "+threshold.toFixed(3)+"<br>Accuracy against the same threshold rule: "+accuracy+"%<br>Note: use a separate ground-truth target and train/test split for genuine evaluation.";
-  showML(valid.map((_,i)=>"Row "+(i+1)),pred,"Predicted class");
- }else{
-  let sorted=[...valid].sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length/2)];
-  let labels=valid.map(v=>v<mid?0:1);
-  result="Two-group median clustering demonstration.<br>Cluster 0: below median<br>Cluster 1: at or above median<br>Median: "+mid;
-  showML(valid.map((_,i)=>"Row "+(i+1)),labels,"Cluster");
- }
- $("mlOutput").innerHTML=result;
+// LABEL PROPAGATION
+function labelPropagation(){
+let {X}=matrix();
+if(X[0].length!==1)throw Error("Select one feature.");
+let x=X.map(r=>r[0]),y=targetValues();
+let labels=y.map((v,i)=>i%3===0?null:v);
+
+for(let pass=0;pass<5;pass++){
+let next=labels.slice();
+labels.forEach((v,i)=>{
+if(v===null){
+let near=x.map((z,j)=>({d:Math.abs(x[i]-z),label:labels[j],j}))
+.filter(o=>o.label!==null&&o.j!==i)
+.sort((a,b)=>a.d-b.d).slice(0,3);
+if(near.length)next[i]=mode(near.map(o=>o.label));
 }
-function showML(labels,data,label){
- if(mlChart)mlChart.destroy();
- mlChart=new Chart($("mlChart"),{
-  type:"bar",
-  data:{labels,datasets:[{label,data}]},
-  options:{responsive:true,maintainAspectRatio:false}
- });
+});
+labels=next;
+}
+
+setMetrics("Label Propagation",x.length,"Labels propagated");
+
+showSteps([
+["Create neighbourhood graph","Nearby observations are treated as connected."],
+["Keep known labels","Some observations have known labels; others are unlabelled."],
+["Propagate labels","Each unlabelled point receives the majority label of its three nearest labelled neighbours."],
+["Repeat","Repeat propagation for five passes."],
+["Final labels",labels.join(", ")]
+]);
+
+document.getElementById("interpretation").textContent=
+"Label propagation spreads information from labelled observations to nearby unlabelled observations. This is a simplified nearest-neighbour illustration.";
+
+resultTable(["Feature","Propagated label"],x.map((v,i)=>[v,labels[i]]));
+
+drawChart("bar",x.map((_,i)=>"Row "+(i+1)),[
+{label:"Label",data:labels}
+]);
+}
+
+// SELF-SUPERVISED FEATURE RECONSTRUCTION
+function reconstruction(){
+let {X}=matrix();
+if(X[0].length<2)throw Error("Select at least two features.");
+
+let actual=X.map(r=>r[r.length-1]);
+let reconstructed=X.map(r=>mean(r.slice(0,-1)));
+let mse=mean(actual.map((v,i)=>(v-reconstructed[i])**2));
+
+setMetrics("Feature Reconstruction",X.length,"MSE "+mse.toFixed(3));
+
+showSteps([
+["Select features","The last selected feature will be treated as hidden."],
+["Mask feature","Pretend the final feature is missing from each row."],
+["Reconstruct","Use the mean of the remaining features as a simple reconstruction baseline."],
+["Calculate error","MSE = mean((actual − reconstructed)²) = "+mse.toFixed(4)],
+["Interpretation","A neural autoencoder can learn a more complex encoder-decoder representation."]
+]);
+
+document.getElementById("interpretation").textContent=
+"Lower reconstruction error means the hidden feature is reconstructed more closely. This is a baseline demonstration, not a trained deep autoencoder.";
+
+resultTable(["Actual hidden feature","Reconstructed","Squared error"],
+actual.map((v,i)=>[v,reconstructed[i],(v-reconstructed[i])**2]));
+
+drawChart("line",actual.map((_,i)=>"Row "+(i+1)),[
+{label:"Actual",data:actual},
+{label:"Reconstructed",data:reconstructed}
+]);
+}
+
+// REINFORCEMENT LEARNING
+function reinforcement(method){
+let Q=Array.from({length:5},()=>[0,0]);
+let alpha=.2,gamma=.9,epsilon=.15;
+let episodeSteps=[];
+
+for(let ep=0;ep<100;ep++){
+let state=0,steps=0;
+while(state!==4&&steps<20){
+let action=Math.random()<epsilon?Math.floor(Math.random()*2):
+(Q[state][0]>=Q[state][1]?0:1);
+
+let next=Math.max(0,Math.min(4,state+(action===0?1:-1)));
+let reward=next===4?1:-.02;
+let nextAction=Q[next][0]>=Q[next][1]?0:1;
+
+let future=method==="qlearning"?
+Math.max(...Q[next]):Q[next][nextAction];
+
+let target=reward+gamma*future;
+Q[state][action]+=alpha*(target-Q[state][action]);
+
+state=next;
+steps++;
+}
+episodeSteps.push(steps);
+}
+
+setMetrics(method,100,"100 Episodes");
+
+showSteps([
+["Initialize Q-table","All Q-values start at zero."],
+["Select action","Use epsilon-greedy policy with epsilon = "+epsilon],
+["Take action","Action 0 = move right; Action 1 = move left."],
+["Receive reward","Goal state gives +1; each other move gives −0.02."],
+["Update Q-value",method==="qlearning"?
+"Q(s,a) ← Q(s,a)+α[r+γ max Q(s',a')−Q(s,a)]":
+"Q(s,a) ← Q(s,a)+α[r+γQ(s',a')−Q(s,a)]"],
+["Training","Learning rate = "+alpha+", Discount factor = "+gamma]
+]);
+
+document.getElementById("interpretation").textContent=
+method==="qlearning"?
+"Q-Learning is off-policy. It uses the maximum next-state Q-value in its update.":
+"SARSA is on-policy. It uses the Q-value of the next action actually selected.";
+
+resultTable(["State","Q Move Right","Q Move Left"],
+Q.map((r,i)=>[i,r[0].toFixed(4),r[1].toFixed(4)]));
+
+drawChart("line",episodeSteps.map((_,i)=>i+1),[
+{label:"Steps per episode",data:episodeSteps}
+]);
 }
 
 // IMAGE PROCESSING
-$("imageFile").addEventListener("change",e=>{
- let f=e.target.files[0];if(!f)return;
- let img=new Image();
- img.onload=()=>{
-  imageOriginal=img;
-  $("imageCanvas").width=img.naturalWidth;
-  $("imageCanvas").height=img.naturalHeight;
-  $("imageCanvas").getContext("2d").drawImage(img,0,0);
-  $("imageInfo").textContent="Image: "+img.width+" × "+img.height;
-  renderImage();
- };
- img.src=URL.createObjectURL(f);
-});
-["brightness","contrast","sharpness"].forEach(id=>$(id).addEventListener("input",renderImage));
-function renderImage(){
- if(!imageOriginal)return;
- let c=$("imageCanvas"),ctx=c.getContext("2d");
- c.width=imageOriginal.naturalWidth;c.height=imageOriginal.naturalHeight;
- ctx.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").value+"%)";
- ctx.drawImage(imageOriginal,0,0);
- ctx.filter="none";
- let amount=Number($("sharpness").value)/100;
- if(amount){
-  let im=ctx.getImageData(0,0,c.width,c.height),d=im.data,src=new Uint8ClampedArray(d);
-  for(let y=1;y<c.height-1;y++)for(let x=1;x<c.width-1;x++){
-   let i=(y*c.width+x)*4;
-   for(let ch=0;ch<3;ch++){
-    let blur=(src[i-4+ch]+src[i+4+ch]+src[i-c.width*4+ch]+src[i+c.width*4+ch])/4;
-    d[i+ch]=src[i+ch]+amount*(src[i+ch]-blur);
-   }
-  }
-  ctx.putImageData(im,0,0);
- }
-}
-function imageEffect(type){
- let c=$("imageCanvas"),ctx=c.getContext("2d");
- if(!imageOriginal)return alert("Upload an image first.");
- let im=ctx.getImageData(0,0,c.width,c.height),d=im.data;
- if(type==="gray"){
-  for(let i=0;i<d.length;i+=4){
-   let v=.299*d[i]+.587*d[i+1]+.114*d[i+2];
-   d[i]=d[i+1]=d[i+2]=v;
-  }
- }else if(type==="edge"||type==="smooth"){
-  let src=new Uint8ClampedArray(d),w=c.width,h=c.height;
-  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-   let i=(y*w+x)*4;
-   for(let ch=0;ch<3;ch++){
-    if(type==="smooth"){
-     d[i+ch]=(src[i+ch]+src[i-4+ch]+src[i+4+ch]+src[i-w*4+ch]+src[i+w*4+ch])/5;
-    }else{
-     let gx=-src[i-w*4-4+ch]+src[i-w*4+4+ch]-2*src[i-4+ch]+2*src[i+4+ch]-src[i+w*4-4+ch]+src[i+w*4+4+ch];
-     let gy=-src[i-w*4-4+ch]-2*src[i-w*4+ch]-src[i-w*4+4+ch]+src[i+w*4-4+ch]+2*src[i+w*4+ch]+src[i+w*4+4+ch];
-     d[i+ch]=Math.min(255,Math.hypot(gx,gy));
-    }
-   }
-  }
- }
- ctx.putImageData(im,0,0);
-}
-function resetImage(){
- if(!imageOriginal)return;
- $("brightness").value=100;$("contrast").value=100;$("sharpness").value=0;
- renderImage();
-}
-function downloadImage(){
- let c=$("imageCanvas");
- if(!imageOriginal)return alert("Upload an image first.");
- c.toBlob(b=>{
-  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="processed-image.png";a.click();
-  URL.revokeObjectURL(a.href);
- });
+function getImageFeatures(canvas,label){
+let ctx=canvas.getContext("2d");
+let w=canvas.width,h=canvas.height;
+let im=ctx.getImageData(0,0,w,h).data;
+let r=0,g=0,b=0,brightness=[];
+let n=w*h;
+
+for(let i=0;i<im.length;i+=4){
+r+=im[i];g+=im[i+1];b+=im[i+2];
+brightness.push(.299*im[i]+.587*im[i+1]+.114*im[i+2]);
 }
 
-// VIDEO
-$("videoFile").addEventListener("change",e=>{
- let f=e.target.files[0];if(!f)return;
- $("videoPlayer").src=URL.createObjectURL(f);
-});
-function extractFrame(){
- let v=$("videoPlayer");
- if(!v.src)return alert("Upload a video first.");
- let t=Number($("frameTime").value);
- if(t>v.duration)return alert("Frame time exceeds video duration.");
- v.currentTime=t;
- v.onseeked=()=>{
-  let c=$("videoCanvas"),ctx=c.getContext("2d");
-  c.width=v.videoWidth;c.height=v.videoHeight;
-  ctx.filter="brightness("+$("videoBrightness").value+"%) contrast("+$("videoContrast").value+"%)";
-  ctx.drawImage(v,0,0,c.width,c.height);
-  ctx.filter="none";
- };
+let avgBright=mean(brightness);
+let varianceBright=variance(brightness);
+let edge=0;
+
+for(let y=1;y<h;y++){
+for(let x=1;x<w;x++){
+let p=y*w+x;
+edge+=Math.abs(brightness[p]-brightness[p-1]);
+edge+=Math.abs(brightness[p]-brightness[p-w]);
 }
-function downloadFrame(){
- let c=$("videoCanvas");
- if(!c.width)return alert("Extract a frame first.");
- c.toBlob(b=>{
-  let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="enhanced-frame.png";a.click();
-  URL.revokeObjectURL(a.href);
- });
 }
 
-// START
-tab("supervised",document.querySelector(".tabs button"));
+return [label,avgBright,varianceBright,r/n,g/n,b/n,edge/(2*n)];
+}
+
+function drawImage(img,canvas){
+let scale=Math.min(1,480/img.width,320/img.height);
+canvas.width=Math.max(1,Math.round(img.width*scale));
+canvas.height=Math.max(1,Math.round(img.height*scale));
+canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+}
+
+document.getElementById("imageFile").onchange=function(e){
+let f=e.target.files[0];
+if(!f)return;
+let url=URL.createObjectURL(f);
+let img=new Image();
+img.onload=()=>{
+let canvas=document.getElementById("imageCanvas");
+drawImage(img,canvas);
+let features=getImageFeatures(canvas,"Image 1");
+setData(["Source","Brightness","Intensity Variance","Mean R","Mean G","Mean B","Edge Strength"],[features]);
+};
+img.src=url;
+};
+
+// VIDEO PROCESSING
+document.getElementById("videoFile").onchange=function(e){
+let f=e.target.files[0];
+if(!f)return;
+if(videoURL)URL.revokeObjectURL(videoURL);
+videoURL=URL.createObjectURL(f);
+document.getElementById("video").src=videoURL;
+};
+
+function captureFrame(){
+let v=document.getElementById("video");
+if(!v.videoWidth){alert("Upload a video first.");return;}
+let c=document.createElement("canvas");
+c.width=v.videoWidth;c.height=v.videoHeight;
+c.getContext("2d").drawImage(v,0,0);
+let f=getImageFeatures(c,"Current Frame");
+setData(["Source","Brightness","Intensity Variance","Mean R","Mean G","Mean B","Edge Strength"],[f]);
+}
+
+function extractFrames(){
+let v=document.getElementById("video");
+if(!v.duration||!Number.isFinite(v.duration)){
+alert("Upload a video first.");return;
+}
+
+let frames=8;
+let output=[];
+let current=0;
+
+function next(){
+if(current>=frames){
+setData(["Source","Brightness","Intensity Variance","Mean R","Mean G","Mean B","Edge Strength"],output);
+return;
+}
+
+v.currentTime=v.duration*(current+.5)/frames;
+}
+
+v.onseeked=function(){
+let c=document.createElement("canvas");
+let scale=Math.min(1,480/v.videoWidth,320/v.videoHeight);
+c.width=Math.max(1,Math.round(v.videoWidth*scale));
+c.height=Math.max(1,Math.round(v.videoHeight*scale));
+c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+output.push(getImageFeatures(c,"Frame "+(current+1)));
+current++;
+next();
+};
+
+next();
+}
+
+// RUN SELECTED ALGORITHM
+function runAlgorithm(){
+try{
+document.getElementById("metricStatus").textContent="Running...";
+let algorithm=document.getElementById("algorithm").value;
+
+let functions={
+linear:linearRegression,
+logistic:logisticRegression,
+knn:knn,
+tree:decisionTree,
+forest:randomForest,
+kmeans:kmeans,
+pca:pca,
+hierarchical:hierarchical,
+selftraining:selfTraining,
+label:labelPropagation,
+reconstruction:reconstruction,
+qlearning:()=>reinforcement("qlearning"),
+sarsa:()=>reinforcement("sarsa")
+};
+
+functions[algorithm]();
+}catch(error){
+document.getElementById("metricStatus").textContent="Input Required";
+document.getElementById("explanation").textContent=error.message;
+document.getElementById("interpretation").textContent=
+"Please check the selected numeric features, target column and dataset.";
+}
+}
 </script>
 </body>
 </html>
