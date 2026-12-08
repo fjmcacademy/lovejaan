@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FJMC Machine Learning Academy Lab</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#f3f5f9;color:#202b3c
+}
+header{
+ background:#172554;color:white;
+ padding:22px;text-align:center
+}
+header h1{margin:0 0 8px}
+header p{margin:0;color:#cbd5e1}
+.container{max-width:1250px;margin:auto;padding:20px}
+.tabs{
+ display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px
+}
+.tabs button,.run,.print{
+ border:0;padding:12px 16px;border-radius:7px;
+ cursor:pointer;font-weight:bold;background:#dbeafe;color:#1e40af
+}
+.tabs button.active,.run{
+ background:#1d4ed8;color:white
+}
+.panel{
+ background:white;padding:20px;border-radius:12px;
+ box-shadow:0 3px 14px #0000000d;margin-bottom:18px
+}
+select,input{
+ padding:10px;border:1px solid #cbd5e1;
+ border-radius:6px;margin:5px;max-width:100%
+}
+.run{margin:8px 0}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+ gap:15px
+}
+.metric{
+ background:#eff6ff;padding:15px;border-radius:9px
+}
+.metric strong{display:block;font-size:23px;color:#1d4ed8;margin-top:7px}
+.chartbox{height:340px;margin-top:20px}
+canvas{max-height:330px}
+#explanation{line-height:1.7}
+.hidden{display:none}
+table{border-collapse:collapse;width:100%;margin-top:10px}
+td,th{border:1px solid #ddd;padding:9px;text-align:center}
+th{background:#eff6ff}
+footer{text-align:center;padding:20px;color:#64748b}
+@media print{
+ .tabs,.run,.print,select,input{display:none!important}
+ body{background:white}
+ .panel{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>FJMC Machine Learning Academy Lab</h1>
+<p>Interactive Machine Learning Practical Environment</p>
+</header>
+
+<div class="container">
+
+<div class="tabs">
+<button class="active" onclick="showTab('supervised',this)">Supervised</button>
+<button onclick="showTab('unsupervised',this)">Unsupervised</button>
+<button onclick="showTab('semi',this)">Semi-Supervised</button>
+<button onclick="showTab('self',this)">Self-Supervised</button>
+<button onclick="showTab('rl',this)">Reinforcement Learning</button>
+</div>
+
+<div class="panel">
+<h2 id="heading">Supervised Learning</h2>
+<p id="explanation">
+Supervised learning trains a model using labelled data.
+The model learns the relationship between input features and target values.
+</p>
+
+<label><b>Select Algorithm:</b></label>
+<select id="algorithm" onchange="updateExplanation()">
+<option value="linear">Linear Regression</option>
+<option value="logistic">Logistic Regression</option>
+<option value="knn">K-Nearest Neighbors (KNN)</option>
+<option value="kmeans">K-Means Clustering</option>
+<option value="pca">Principal Component Analysis (PCA)</option>
+<option value="selftrain">Self-Training</option>
+<option value="label">Label Propagation</option>
+<option value="autoencoder">Masked Feature Reconstruction</option>
+<option value="qlearning">Q-Learning</option>
+<option value="sarsa">SARSA</option>
+</select>
+<br>
+<button class="run" onclick="runAlgorithm()">Run Practical</button>
+<button class="print" onclick="window.print()">Print Practical</button>
+</div>
+
+<div class="grid">
+<div class="metric">Algorithm<strong id="metricAlgorithm">-</strong></div>
+<div class="metric">Performance / Result<strong id="metricScore">-</strong></div>
+<div class="metric">Dataset Size<strong id="metricSize">-</strong></div>
+<div class="metric">Execution<strong id="metricStatus">Ready</strong></div>
+</div>
+
+<div class="panel">
+<h2>Algorithm Output</h2>
+<div id="output">Select an algorithm and click Run Practical.</div>
+</div>
+
+<div class="panel">
+<h2>Visualization</h2>
+<div class="chartbox">
+<canvas id="mainChart"></canvas>
+</div>
+</div>
+
+<div class="panel">
+<h2>Practical Dataset</h2>
+<div id="dataset"></div>
+</div>
+
+</div>
+
+<footer>FJMC EdTech Solutions | Machine Learning Practical Lab</footer>
+
+<script>
+let chart=null;
+let currentTab="supervised";
+
+const descriptions={
+linear:"Linear Regression predicts a continuous value by fitting a line. Formula: y = mx + c. It minimizes the sum of squared errors.",
+logistic:"Logistic Regression is used for classification. It calculates probability using the sigmoid function: σ(z) = 1 / (1 + e⁻ᶻ).",
+knn:"K-Nearest Neighbors classifies a new observation using the majority class among its nearest neighbours.",
+kmeans:"K-Means is an unsupervised clustering algorithm. It groups observations around K cluster centroids.",
+pca:"Principal Component Analysis reduces dimensionality by finding directions of maximum variance in the data.",
+selftrain:"Self-Training begins with labelled examples, predicts labels for unlabelled examples, and adds confident predictions to the training set.",
+label:"Label Propagation spreads known labels through a similarity graph to estimate labels for unlabelled observations.",
+autoencoder:"Masked Feature Reconstruction hides part of an input and learns to reconstruct the missing feature. This is a simple self-supervised learning demonstration.",
+qlearning:"Q-Learning is a model-free reinforcement learning algorithm. It updates Q-values using the maximum estimated future reward.",
+sarsa:"SARSA is an on-policy reinforcement learning algorithm. It updates Q-values using the action actually selected by the current policy."
+};
+
+function showTab(tab,btn){
+ currentTab=tab;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+
+ const groups={
+ supervised:["linear","logistic","knn"],
+ unsupervised:["kmeans","pca"],
+ semi:["selftrain","label"],
+ self:["autoencoder"],
+ rl:["qlearning","sarsa"]
+ };
+
+ const names={
+ supervised:"Supervised Learning",
+ unsupervised:"Unsupervised Learning",
+ semi:"Semi-Supervised Learning",
+ self:"Self-Supervised Learning",
+ rl:"Reinforcement Learning"
+ };
+
+ document.getElementById("heading").innerText=names[tab];
+ const select=document.getElementById("algorithm");
+ select.innerHTML="";
+ groups[tab].forEach(key=>{
+  const opt=document.createElement("option");
+  opt.value=key;
+  opt.textContent=({
+   linear:"Linear Regression",
+   logistic:"Logistic Regression",
+   knn:"K-Nearest Neighbors",
+   kmeans:"K-Means Clustering",
+   pca:"Principal Component Analysis",
+   selftrain:"Self-Training",
+   label:"Label Propagation",
+   autoencoder:"Masked Feature Reconstruction",
+   qlearning:"Q-Learning",
+   sarsa:"SARSA"
+  })[key];
+  select.appendChild(opt);
+ });
+ updateExplanation();
+ runAlgorithm();
+}
+
+function updateExplanation(){
+ const key=document.getElementById("algorithm").value;
+ document.getElementById("explanation").innerText=descriptions[key];
+}
+
+function drawChart(type,labels,data,label){
+ if(chart)chart.destroy();
+ chart=new Chart(document.getElementById("mainChart"),{
+  type:type,
+  data:{
+   labels:labels,
+   datasets:[{
+    label:label,
+    data:data,
+    backgroundColor:[
+     "#2563eb","#16a34a","#f59e0b","#dc2626",
+     "#7c3aed","#0891b2","#db2777"
+    ],
+    borderColor:"#2563eb",
+    borderWidth:2,
+    fill:false,
+    tension:.25
+   }]
+  },
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   plugins:{legend:{display:true}},
+   scales:type==="pie"||type==="doughnut"?{}:{
+    y:{beginAtZero:true}
+   }
+  }
+ });
+}
+
+function setMetrics(name,score,size){
+ document.getElementById("metricAlgorithm").innerText=name;
+ document.getElementById("metricScore").innerText=score;
+ document.getElementById("metricSize").innerText=size;
+ document.getElementById("metricStatus").innerText="Completed";
+}
+
+function showTable(headers,rows){
+ let html="<table><tr>";
+ headers.forEach(h=>html+="<th>"+h+"</th>");
+ html+="</tr>";
+ rows.forEach(row=>{
+  html+="<tr>";
+  row.forEach(v=>html+="<td>"+v+"</td>");
+  html+="</tr>";
+ });
+ html+="</table>";
+ document.getElementById("dataset").innerHTML=html;
+}
+
+function runAlgorithm(){
+ updateExplanation();
+ document.getElementById("metricStatus").innerText="Running...";
+ const key=document.getElementById("algorithm").value;
+
+ if(key==="linear")linearRegression();
+ if(key==="logistic")logisticRegression();
+ if(key==="knn")knn();
+ if(key==="kmeans")kmeans();
+ if(key==="pca")pca();
+ if(key==="selftrain")selfTraining();
+ if(key==="label")labelPropagation();
+ if(key==="autoencoder")autoencoder();
+ if(key==="qlearning")reinforcement("qlearning");
+ if(key==="sarsa")reinforcement("sarsa");
+}
+
+// 1. LINEAR REGRESSION
+function linearRegression(){
+ const x=[1,2,3,4,5,6,7,8];
+ const y=[2,4,5,4,5,7,8,9];
+ const n=x.length;
+ const mx=x.reduce((a,b)=>a+b,0)/n;
+ const my=y.reduce((a,b)=>a+b,0)/n;
+
+ let numerator=0,denominator=0;
+ for(let i=0;i<n;i++){
+  numerator+=(x[i]-mx)*(y[i]-my);
+  denominator+=(x[i]-mx)**2;
+ }
+ const m=numerator/denominator;
+ const c=my-m*mx;
+ const predicted=x.map(v=>m*v+c);
+ const mse=y.reduce((s,v,i)=>s+(v-predicted[i])**2,0)/n;
+ const rmse=Math.sqrt(mse);
+
+ setMetrics("Linear Regression","RMSE: "+rmse.toFixed(3),n);
+ document.getElementById("output").innerHTML=
+ `Equation: y = ${m.toFixed(3)}x + ${c.toFixed(3)}<br>
+ Mean Squared Error: ${mse.toFixed(3)}<br>
+ Root Mean Squared Error: ${rmse.toFixed(3)}<br>
+ Slope: ${m.toFixed(3)}<br>Intercept: ${c.toFixed(3)}`;
+
+ drawChart("line",x.map(String),predicted,"Predicted values");
+ showTable(["X","Actual Y","Predicted Y"],x.map((v,i)=>[
+ v,y[i],predicted[i].toFixed(2)
+ ]));
+}
+
+// 2. LOGISTIC REGRESSION
+function logisticRegression(){
+ const X=[1,2,3,4,5,6,7,8,9,10];
+ const Y=[0,0,0,0,0,1,1,1,1,1];
+ let w=0,b=0,lr=.05;
+ const sigmoid=z=>1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));
+ for(let epoch=0;epoch<1500;epoch++){
+  let dw=0,db=0;
+  X.forEach((x,i)=>{
+   const error=sigmoid(w*x+b)-Y[i];
+   dw+=error*x;db+=error;
+  });
+  w-=lr*dw/X.length;
+  b-=lr*db/X.length;
+ }
+ const probs=X.map(x=>sigmoid(w*x+b));
+ const pred=probs.map(p=>p>=.5?1:0);
+ const acc=pred.filter((p,i)=>p===Y[i]).length/X.length*100;
+
+ setMetrics("Logistic Regression","Accuracy: "+acc.toFixed(1)+"%",X.length);
+ document.getElementById("output").innerHTML=
+ `Sigmoid: 1 / (1 + e⁻ᶻ)<br>
+ Weight: ${w.toFixed(3)}<br>Bias: ${b.toFixed(3)}<br>
+ Accuracy: ${acc.toFixed(1)}%`;
+ drawChart("line",X.map(String),probs,"Predicted probability");
+ showTable(["X","Actual Class","Predicted Class","Probability"],
+ X.map((x,i)=>[x,Y[i],pred[i],probs[i].toFixed(3)]));
+}
+
+// 3. KNN
+function knn(){
+ const data=[
+ [1,1,0],[1.5,2,0],[2,1,0],[2,2,0],
+ [7,7,1],[8,7,1],[7,8,1],[8,8,1]
+ ];
+ const test=[2.2,1.8],k=3;
+ const nearest=data.map(d=>({
+  label:d[2],
+  distance:Math.hypot(d[0]-test[0],d[1]-test[1])
+ })).sort((a,b)=>a.distance-b.distance).slice(0,k);
+ const prediction=nearest.reduce((s,d)=>s+d.label,0)>=Math.ceil(k/2)?1:0;
+
+ setMetrics("KNN","Class: "+prediction,data.length);
+ document.getElementById("output").innerHTML=
+ `Test point: (${test.join(", ")})<br>
+ K = ${k}<br>Predicted class: ${prediction}<br>
+ Nearest distances: ${nearest.map(d=>d.distance.toFixed(2)).join(", ")}`;
+ drawChart("bar",["Neighbour 1","Neighbour 2","Neighbour 3"],
+ nearest.map(d=>d.distance),"Distance");
+ showTable(["X1","X2","Class"],data);
+}
+
+// 4. K-MEANS
+function kmeans(){
+ const points=[
+ [1,2],[2,1],[2,3],[3,2],
+ [7,8],[8,7],[8,9],[9,8]
+ ];
+ let centers=[[1,2],[8,8]];
+ let labels=[];
+ for(let iter=0;iter<15;iter++){
+  labels=points.map(p=>{
+   const d=centers.map(c=>Math.hypot(p[0]-c[0],p[1]-c[1]));
+   return d[0]<d[1]?0:1;
+  });
+  centers=centers.map((c,k)=>{
+   const group=points.filter((p,i)=>labels[i]===k);
+   return group.length?[
+    group.reduce((s,p)=>s+p[0],0)/group.length,
+    group.reduce((s,p)=>s+p[1],0)/group.length
+   ]:c;
+  });
+ }
+ setMetrics("K-Means","2 Clusters",points.length);
+ document.getElementById("output").innerHTML=
+ "K = 2<br>Iterations: 15<br>Centroid 1: ("+
+ centers[0].map(v=>v.toFixed(2)).join(", ")+")<br>Centroid 2: ("+
+ centers[1].map(v=>v.toFixed(2)).join(", ")+")";
+ drawChart("bar",["Cluster 1","Cluster 2"],
+ labels.map((_,k)=>labels.filter(v=>v===k).length),"Cluster size");
+ showTable(["X","Y","Cluster"],points.map((p,i)=>[
+ p[0],p[1],labels[i]+1
+ ]));
+}
+
+// 5. PCA (2D to 1D projection)
+function pca(){
+ const points=[[2,3],[3,4],[4,5],[5,7],[6,8],[7,9]];
+ const mx=points.reduce((s,p)=>s+p[0],0)/points.length;
+ const my=points.reduce((s,p)=>s+p[1],0)/points.length;
+ const a=points.map(p=>[p[0]-mx,p[1]-my]);
+ let xx=0,xy=0,yy=0;
+ a.forEach(p=>{xx+=p[0]**2;xy+=p[0]*p[1];yy+=p[1]**2});
+ let vx=1,vy=1;
+ for(let i=0;i<30;i++){
+  const nx=xx*vx+xy*vy,ny=xy*vx+yy*vy;
+  const norm=Math.hypot(nx,ny);
+  vx=nx/norm;vy=ny/norm;
+ }
+ const projected=a.map(p=>p[0]*vx+p[1]*vy);
+ setMetrics("PCA","1 Component",points.length);
+ document.getElementById("output").innerHTML=
+ `Original dimensions: 2<br>Reduced dimensions: 1<br>
+ Principal direction: (${vx.toFixed(3)}, ${vy.toFixed(3)})`;
+ drawChart("bar",points.map((_,i)=>"Point "+(i+1)),projected,"PCA projection");
+ showTable(["Original X","Original Y","Component 1"],
+ points.map((p,i)=>[p[0],p[1],projected[i].toFixed(3)]));
+}
+
+// 6. SELF-TRAINING
+function selfTraining(){
+ const X=[1,2,3,4,5,6,7,8,9];
+ let labels=[0,0,null,null,null,1,1,1,1];
+ const known=labels.filter(v=>v!==null).length;
+ for(let i=0;i<labels.length;i++){
+  if(labels[i]===null)labels[i]=X[i]>=5?1:0;
+ }
+ setMetrics("Self-Training","Pseudo-labels: 3",X.length);
+ document.getElementById("output").innerHTML=
+ `Initially labelled examples: ${known}<br>
+ Unlabelled examples: ${X.length-known}<br>
+ Pseudo-labels assigned: ${X.length-known}<br>
+ This demonstration uses a simple threshold classifier.`;
+ drawChart("bar",X.map(String),labels,"Assigned labels");
+ showTable(["Feature","Label"],X.map((x,i)=>[x,labels[i]]));
+}
+
+// 7. LABEL PROPAGATION
+function labelPropagation(){
+ const X=[1,2,3,4,5,6,7,8];
+ const labels=[0,0,null,null,null,1,1,1];
+ const result=labels.slice();
+ for(let i=0;i<result.length;i++){
+  if(result[i]===null){
+   const left=i>0?result[i-1]:null;
+   const right=i<result.length-1?result[i+1]:null;
+   result[i]=left!==null?left:right;
+  }
+ }
+ setMetrics("Label Propagation","Labels estimated: 3",X.length);
+ document.getElementById("output").innerHTML=
+ "Known labels are propagated to nearby unlabelled examples in this simple one-dimensional demonstration.";
+ drawChart("bar",X.map(String),result,"Propagated labels");
+ showTable(["Feature","Original Label","Estimated Label"],
+ X.map((x,i)=>[x,labels[i]===null?"Unknown":labels[i],result[i]]));
+}
+
+// 8. SELF-SUPERVISED MASKED FEATURE RECONSTRUCTION
+function autoencoder(){
+ const data=[
+ [2,4,6],[3,6,9],[4,8,12],[5,10,15],[6,12,18]
+ ];
+ const actual=data.map(r=>r[1]);
+ const masked=data.map(r=>r[0]*2);
+ const error=actual.reduce((s,v,i)=>s+(v-masked[i])**2,0)/actual.length;
+ setMetrics("Masked Reconstruction","MSE: "+error.toFixed(3),data.length);
+ document.getElementById("output").innerHTML=
+ `Input feature: X1<br>
+ Hidden feature: X2<br>
+ Reconstruction rule in this toy dataset: X2 = 2 × X1<br>
+ Reconstruction MSE: ${error.toFixed(3)}<br>
+ This is an educational reconstruction example, not a trained deep autoencoder.`;
+ drawChart("line",data.map((_,i)=>"Sample "+(i+1)),masked,"Reconstructed feature");
+ showTable(["X1","Actual X2","Reconstructed X2"],
+ data.map((r,i)=>[r[0],actual[i],masked[i]]));
+}
+
+// 9. Q-LEARNING AND SARSA GRIDWORLD
+function reinforcement(method){
+ const states=5,actions=2;
+ let Q=Array.from({length:states},()=>[0,0]);
+ const alpha=.2,gamma=.9,episodes=100;
+ const rewards=[];
+ for(let ep=0;ep<episodes;ep++){
+  let s=0,total=0;
+  for(let step=0;step<20&&s<states-1;step++){
+   const a=Math.random()<.15?Math.floor(Math.random()*2):
+    (Q[s][0]>Q[s][1]?0:1);
+   const next=Math.max(0,Math.min(states-1,s+(a===1?1:-1)));
+   const reward=next===states-1?10:-1;
+   let target;
+   if(method==="qlearning"){
+    target=reward+gamma*Math.max(...Q[next]);
+   }else{
+    const nextAction=Q[next][0]>Q[next][1]?0:1;
+    target=reward+gamma*Q[next][nextAction];
+   }
+   Q[s][a]+=alpha*(target-Q[s][a]);
+   s=next;total+=reward;
+   if(s===states-1)break;
+  }
+  rewards.push(total);
+ }
+ const name=method==="qlearning"?"Q-Learning":"SARSA";
+ setMetrics(name,"100 Episodes",states);
+ document.getElementById("output").innerHTML=
+ `Algorithm: ${name}<br>Episodes: ${episodes}<br>
+ Learning rate: ${alpha}<br>Discount factor: ${gamma}<br>
+ Final Q-table:<br>`+
+ Q.map((r,i)=>"State "+i+": ["+r.map(v=>v.toFixed(2)).join(", ")+"]").join("<br>");
+ drawChart("line",rewards.map((_,i)=>i+1),rewards,"Episode reward");
+ showTable(["State","Action Left Q","Action Right Q"],
+ Q.map((r,i)=>[i,r[0].toFixed(3),r[1].toFixed(3)]));
+}
+
+// Initial practical
+runAlgorithm();
+</script>
+</body>
+</html>
